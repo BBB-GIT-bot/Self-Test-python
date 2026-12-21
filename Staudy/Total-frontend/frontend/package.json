@@ -1,0 +1,33 @@
+{
+  "name": "staudy-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "vue-tsc --noEmit",
+    "build": "npm run typecheck && vite build",
+    "test": "node --test test/environment.test.mjs test/round-view.test.mjs",
+    "test:feedback": "node --test test/own-feedback-browser.test.mjs",
+    "test:accounts": "node --test test/accounts-browser.test.mjs",
+    "test:uploads": "node --test test/uploads-browser.test.mjs",
+    "test:rounds": "node --test test/rounds-browser.test.mjs",
+    "test:review": "node --test test/review-browser.test.mjs",
+    "test:phase-five": "node --test --test-name-pattern=第5阶段 test/review-browser.test.mjs",
+    "test:final": "node --test --test-name-pattern=最终浏览器验收 test/rounds-browser.test.mjs",
+    "test:restart": "node --test --test-name-pattern=出题中断恢复 test/rounds-browser.test.mjs"
+  },
+  "dependencies": {
+    "vue": "3.5.45",
+    "vue-router": "5.4.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "6.0.10",
+    "typescript": "5.9.2",
+    "vite": "8.3.6",
+    "vue-tsc": "3.2.6"
+  }
+}

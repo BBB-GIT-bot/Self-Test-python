@@ -1,0 +1,15 @@
+# IDEA 本机设置
+.idea/
+*.iml
+
+# 本机数据和配置
+.local/
+.env
+.env.*
+*.log
+
+# 构建产物和依赖
+target/
+node_modules/
+dist/
+*.tsbuildinfo

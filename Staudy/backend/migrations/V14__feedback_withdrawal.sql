@@ -1,0 +1,2 @@
+ALTER TABLE user_feedback
+    ADD COLUMN withdrawn_at TIMESTAMP(6) NULL DEFAULT NULL;

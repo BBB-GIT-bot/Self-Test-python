@@ -1,0 +1,95 @@
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${STAUDY_DB_ROOT_PASSWORD:?Set STAUDY_DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${STAUDY_DB_NAME:-staudy}
+      MYSQL_USER: ${STAUDY_DB_USER:-staudy_app}
+      MYSQL_PASSWORD: ${STAUDY_DB_PASSWORD:?Set STAUDY_DB_PASSWORD}
+    volumes:
+      - database:/var/lib/mysql
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --no-defaults --protocol=TCP -h127.0.0.1 -u\"$$MYSQL_USER\" -D\"$$MYSQL_DATABASE\" -N -e 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  app:
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      STAUDY_API_ADDRESS: 0.0.0.0
+      STAUDY_TRUSTED_PROXIES: "*"
+      STAUDY_SECURE_COOKIE: "true"
+      STAUDY_DB_URL: mysql://db:3306/${STAUDY_DB_NAME:-staudy}
+      STAUDY_DB_USER: ${STAUDY_DB_USER:-staudy_app}
+      STAUDY_DB_PASSWORD: ${STAUDY_DB_PASSWORD:?Set STAUDY_DB_PASSWORD}
+      STAUDY_INITIAL_ADMIN: ${STAUDY_INITIAL_ADMIN:-}
+      STAUDY_INITIAL_PASSWORD: ${STAUDY_INITIAL_PASSWORD:-}
+      STAUDY_INVITATION_KEY: ${STAUDY_INVITATION_KEY:?Set STAUDY_INVITATION_KEY}
+      STAUDY_FINGERPRINT_KEY: ${STAUDY_FINGERPRINT_KEY:?Set STAUDY_FINGERPRINT_KEY}
+      STAUDY_STORAGE_DIR: /var/lib/staudy/originals
+      STAUDY_ARCHIVE_ID: ${STAUDY_ARCHIVE_ID:?Set STAUDY_ARCHIVE_ID}
+      STAUDY_DELETION_JOURNAL_DIR: /archives/journal
+      STAUDY_BACKUP_DIR: /archives/paired
+      STAUDY_BACKUP_DAILY_AT: ${STAUDY_BACKUP_DAILY_AT:-03:00}
+      STAUDY_BACKUP_ZONE: ${STAUDY_BACKUP_ZONE:-Asia/Shanghai}
+      STAUDY_BACKUP_RETENTION_DAYS: ${STAUDY_BACKUP_RETENTION_DAYS:-7}
+    volumes:
+      - originals:/var/lib/staudy
+      - type: bind
+        source: ${STAUDY_JOURNAL_MOUNT:?Set STAUDY_JOURNAL_MOUNT}
+        target: /archives/journal
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${STAUDY_BACKUP_MOUNT:?Set STAUDY_BACKUP_MOUNT}
+        target: /archives/paired
+        bind:
+          create_host_path: false
+    networks: [edge, database]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    stop_grace_period: 30s
+
+  proxy:
+    build:
+      context: .
+      target: proxy
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      STAUDY_DOMAIN: ${STAUDY_DOMAIN:?Set STAUDY_DOMAIN}
+      STAUDY_ACME_EMAIL: ${STAUDY_ACME_EMAIL:?Set STAUDY_ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+
+volumes:
+  database:
+  originals:
+  caddy_data:
+  caddy_config:
+
+networks:
+  edge:
+  database:
+    internal: true
